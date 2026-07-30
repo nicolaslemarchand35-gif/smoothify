@@ -1,0 +1,123 @@
+import express from 'express';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { askGrok, aiStatus, AIError } from './lib/ai.js';
+import { fallbackConvert } from './lib/fallback.js';
+import { REGISTERS, DEFAULT_REGISTER, buildSystemPrompt, buildUserPrompt } from './lib/registers.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+const app = express();
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '16kb' }));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+
+const MAX_INPUT = 600;
+
+// Décale la graine du mode dégradé pour que « Une autre version » change vraiment de version.
+const variante = () => Math.floor(Math.random() * 11);
+
+// Garde-fou minimaliste : le quota gratuit de Grok n'est pas extensible à l'infini.
+const RATE_LIMIT = { windowMs: 60 * 60 * 1000, max: 40 };
+const hits = new Map();
+
+function rateLimit(req, res, next) {
+  const now = Date.now();
+  const ip = req.ip || 'anonyme';
+  const entry = hits.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    hits.set(ip, { count: 1, resetAt: now + RATE_LIMIT.windowMs });
+    return next();
+  }
+
+  entry.count += 1;
+  if (entry.count > RATE_LIMIT.max) {
+    return res.status(429).json({
+      error:
+        "Vous avez atteint votre quota horaire de bienveillance. Merci de revenir vers nous ultérieurement.",
+    });
+  }
+  return next();
+}
+
+// Nettoyage périodique pour ne pas transformer la Map en fuite mémoire.
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, entry] of hits) {
+    if (now > entry.resetAt) hits.delete(ip);
+  }
+}, 10 * 60 * 1000).unref();
+
+app.get('/api/registres', (_req, res) => {
+  res.json({
+    registres: Object.entries(REGISTERS).map(([id, r]) => ({
+      id,
+      label: r.label,
+      emoji: r.emoji,
+      hint: r.hint,
+    })),
+    ia: aiStatus().enabled,
+  });
+});
+
+app.get('/api/sante', (_req, res) => {
+  res.json({ ok: true, ...aiStatus() });
+});
+
+app.post('/api/convertir', rateLimit, async (req, res) => {
+  const texte = typeof req.body?.texte === 'string' ? req.body.texte.trim() : '';
+  const registre = REGISTERS[req.body?.registre] ? req.body.registre : DEFAULT_REGISTER;
+  const intensiteBrute = Number.parseInt(req.body?.intensite, 10);
+  const intensite = [1, 2, 3].includes(intensiteBrute) ? intensiteBrute : 2;
+
+  if (!texte) {
+    return res.status(400).json({ error: "Le champ est vide. Difficile de diplomatiser le néant." });
+  }
+  if (texte.length > MAX_INPUT) {
+    return res.status(400).json({
+      error: `${MAX_INPUT} caractères maximum. Au-delà, ce n'est plus une insulte, c'est un mémoire.`,
+    });
+  }
+
+  if (!aiStatus().enabled) {
+    return res.json({
+      resultat: fallbackConvert(texte, registre, variante()),
+      mode: 'degrade',
+      note: "Mode dégradé : aucune clé Grok configurée, la reformulation est faite à la main par un dictionnaire un peu bête.",
+    });
+  }
+
+  try {
+    const { text, model, provider } = await askGrok({
+      system: buildSystemPrompt(registre, intensite),
+      user: buildUserPrompt(texte),
+    });
+    return res.json({ resultat: text, mode: 'ia', model, provider });
+  } catch (error) {
+    const status = error instanceof AIError ? error.status : 502;
+    console.error('[smoothify] échec IA:', error.message);
+
+    // Plutôt qu'une erreur sèche, on sert quand même quelque chose de poli.
+    return res.status(200).json({
+      resultat: fallbackConvert(texte, registre, variante()),
+      mode: 'degrade',
+      note:
+        status === 429
+          ? "Grok a atteint son quota gratuit. Repli sur le dictionnaire maison, veuillez excuser ce désagrément."
+          : "Grok est momentanément indisponible. Repli sur le dictionnaire maison, veuillez excuser ce désagrément.",
+    });
+  }
+});
+
+const port = process.env.PORT || 3000;
+app.listen(port, () => {
+  const status = aiStatus();
+  console.log(`Smoothify écoute sur le port ${port}`);
+  console.log(
+    status.enabled
+      ? `IA active — ${status.provider} / ${status.model}`
+      : 'IA inactive — mode dégradé (renseignez OPENROUTER_API_KEY ou XAI_API_KEY)',
+  );
+});

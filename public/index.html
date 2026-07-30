@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Smoothify — transformez une insulte en langage professionnel</title>
+    <meta
+      name="description"
+      content="Vous pensez « quel abruti ». Smoothify écrit « je me permets de revenir vers toi sur un point de vigilance ». Gratuit, absurde, propulsé par Grok."
+    />
+    <meta property="og:title" content="Smoothify — l'insulte, mais en réunion" />
+    <meta
+      property="og:description"
+      content="Transformez n'importe quelle insulte en mail professionnel courtois. Gratuit et parfaitement inutile."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👔</text></svg>"
+    />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-mark">👔</span>
+        <div>
+          <h1>Smoothify</h1>
+          <p class="brand-baseline">L'insulte, mais en réunion.</p>
+        </div>
+      </div>
+      <p class="pitch">
+        Vous pensez <em class="raw">«&nbsp;quel abruti&nbsp;»</em>. Nous écrivons
+        <em class="smooth">«&nbsp;je me permets de revenir vers toi sur un point de vigilance&nbsp;»</em>.
+        C'est gratuit, et ça ne sert absolument à rien.
+      </p>
+    </header>
+
+    <main>
+      <section class="card card-input" aria-labelledby="titre-saisie">
+        <h2 id="titre-saisie" class="card-title">
+          <span class="step">1</span> Videz votre sac
+        </h2>
+
+        <label class="sr-only" for="texte">Votre message brut</label>
+        <textarea
+          id="texte"
+          maxlength="600"
+          rows="4"
+          placeholder="Tape ici ce que tu penses vraiment. Personne ne lit. Enfin, si, Grok."
+          autocomplete="off"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="input-meta">
+          <span id="compteur" class="compteur">0 / 600</span>
+          <button type="button" id="btn-exemple" class="link-btn">
+            Panne d'inspiration&nbsp;? Piochez un classique
+          </button>
+        </div>
+
+        <h2 class="card-title">
+          <span class="step">2</span> Choisissez votre costume
+        </h2>
+        <div id="registres" class="registres" role="radiogroup" aria-label="Registre de langue"></div>
+
+        <h2 class="card-title">
+          <span class="step">3</span> Réglez la dose de jargon
+        </h2>
+        <div class="intensite">
+          <input
+            type="range"
+            id="intensite"
+            min="1"
+            max="3"
+            step="1"
+            value="2"
+            aria-label="Intensité du jargon"
+          />
+          <div class="intensite-labels" aria-hidden="true">
+            <span data-niveau="1">Sobre</span>
+            <span data-niveau="2">Réunion du lundi</span>
+            <span data-niveau="3">Séminaire à La Baule</span>
+          </div>
+        </div>
+
+        <button type="button" id="btn-convertir" class="btn-principal">
+          Passer au service communication
+        </button>
+        <p id="statut-ia" class="statut-ia" hidden></p>
+      </section>
+
+      <section class="card card-output" id="sortie" hidden aria-live="polite">
+        <div class="output-head">
+          <h2 class="card-title">Votre message, mais présentable</h2>
+          <div class="badges" id="badges"></div>
+        </div>
+
+        <article class="memo">
+          <div class="memo-entete">
+            <span>De&nbsp;: vous, en mieux</span>
+            <span>Objet&nbsp;: point de synchronisation</span>
+          </div>
+          <p id="resultat" class="resultat"></p>
+        </article>
+
+        <div class="actions">
+          <button type="button" id="btn-copier" class="btn-secondaire">Copier</button>
+          <button type="button" id="btn-relancer" class="btn-secondaire">Une autre version</button>
+        </div>
+        <p id="note" class="note" hidden></p>
+      </section>
+
+      <section class="card card-erreur" id="erreur" hidden role="alert"></section>
+
+      <section class="lexique">
+        <h2>Petit lexique de survie en open space</h2>
+        <dl>
+          <div><dt>Quick win</dt><dd>Un truc qu'on aurait pu faire il y a six mois.</dd></div>
+          <div><dt>Point de vigilance</dt><dd>Ça a déjà brûlé, on regarde les cendres.</dd></div>
+          <div><dt>Je reviens vers toi</dt><dd>Non.</dd></div>
+          <div><dt>Bandwidth</dt><dd>Le temps qu'on n'a pas, en anglais, ce qui le rend acceptable.</dd></div>
+          <div><dt>Boucler la boucle</dt><dd>Refaire une réunion sur la réunion.</dd></div>
+          <div><dt>En toute bienveillance</dt><dd>Attention, ça va faire mal.</dd></div>
+          <div><dt>Challenger le sujet</dt><dd>Dire non, mais avec un paperboard.</dd></div>
+          <div><dt>ASAP</dt><dd>Hier, mais poliment.</dd></div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Smoothify est un projet satirique. Aucun message n'est conservé&nbsp;: tout part chez le modèle,
+        revient, puis disparaît — exactement comme vos idées en comité de pilotage.
+      </p>
+      <p class="mentions">
+        Fait avec agacement · Modèle&nbsp;: Grok · Hébergé sur Render ·
+        <span id="pied-ia">mode&nbsp;?</span>
+      </p>
+    </footer>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,139 @@
+# Smoothify 👔
+
+**L'insulte, mais en réunion.**
+
+Vous pensez « quel abruti ». Smoothify écrit « je me permets de revenir vers toi sur un point de
+vigilance ». C'est gratuit, satirique, et ça ne sert absolument à rien.
+
+Un mini-site qui transforme n'importe quelle insulte en message professionnel courtois, en se moquant
+au passage du jargon d'entreprise et des anglicismes de bureau.
+
+## Ce qu'il y a dedans
+
+- **6 registres** : Corporate standard, LinkedIn inspirant, Consultant en transformation,
+  RH bienveillant, Startup nation, Administration française.
+- **3 doses de jargon** : de « Sobre » à « Séminaire à La Baule ».
+- **Jargonomètre** : le résultat surligne les termes creux et compte les anglicismes.
+- **Mode dégradé** : sans clé IA (ou si le modèle tombe), un dictionnaire maison reformule quand même.
+  Le site n'affiche jamais d'erreur sèche.
+- **Zéro stockage** : aucun message n'est écrit sur disque ni en base.
+
+## Stack
+
+Node 20 + Express, front en HTML/CSS/JS sans build ni framework. Le modèle est **Grok**, appelé soit via
+OpenRouter (offre gratuite), soit via l'API xAI directe.
+
+```
+server.js          serveur Express + API
+lib/ai.js          appel Grok (OpenRouter ou xAI) + repli
+lib/registers.js   les 6 registres et les prompts système
+lib/fallback.js    reformulation hors-ligne (dictionnaire + gabarits)
+public/            le site
+render.yaml        déploiement Render
+```
+
+## Lancer en local
+
+```bash
+npm install
+cp .env.example .env      # facultatif : sans clé, le mode dégradé prend le relais
+npm start                 # http://localhost:3000
+```
+
+Node ≥ 20 est requis (le projet utilise `fetch` natif et les modules ES).
+
+## Brancher Grok gratuitement
+
+Deux options, une seule clé suffit.
+
+### Option 1 — OpenRouter (recommandée, réellement gratuite)
+
+1. Créez un compte sur [openrouter.ai](https://openrouter.ai).
+2. Générez une clé dans **Settings → Keys**.
+3. Renseignez `OPENROUTER_API_KEY`.
+
+Le modèle par défaut est `x-ai/grok-4-fast:free`. Les modèles suffixés `:free` sont gratuits, avec un
+quota journalier partagé. Si vous voulez en changer, passez `AI_MODEL`.
+
+### Option 2 — API xAI directe
+
+1. Compte sur [console.x.ai](https://console.x.ai), puis une clé API.
+2. Renseignez `XAI_API_KEY` (modèle par défaut : `grok-4-fast`).
+
+xAI offre des crédits à l'inscription ; au-delà, c'est facturé. Si les deux clés sont présentes,
+OpenRouter gagne.
+
+### Variables d'environnement
+
+| Variable             | Obligatoire | Rôle                                                        |
+| -------------------- | ----------- | ----------------------------------------------------------- |
+| `OPENROUTER_API_KEY` | non\*       | Clé OpenRouter (chemin gratuit privilégié)                   |
+| `XAI_API_KEY`        | non\*       | Clé xAI, utilisée si OpenRouter est absent                   |
+| `AI_MODEL`           | non         | Force un modèle précis                                       |
+| `PUBLIC_URL`         | non         | URL du site, envoyée dans les en-têtes OpenRouter            |
+| `PORT`               | non         | Port d'écoute (fourni par Render)                            |
+
+\* Sans aucune clé, le site tourne en mode dégradé — il fonctionne, il est juste moins drôle.
+
+## Déployer sur Render
+
+### Via le Blueprint (le plus simple)
+
+1. Poussez ce dépôt sur GitHub.
+2. Sur [Render](https://render.com) : **New → Blueprint**, sélectionnez le dépôt. Le `render.yaml` est
+   détecté automatiquement (plan `free`, région Francfort, health check sur `/api/sante`).
+3. Render demande les valeurs marquées `sync: false` : collez votre `OPENROUTER_API_KEY`, laissez le
+   reste vide.
+4. **Apply**. Le premier déploiement prend une poignée de minutes.
+
+### À la main
+
+**New → Web Service**, puis :
+
+- Runtime : `Node`
+- Build command : `npm install`
+- Start command : `npm start`
+- Health check path : `/api/sante`
+- Environment : ajoutez `OPENROUTER_API_KEY` (et `NODE_VERSION` = `20`)
+
+Une fois en ligne, renseignez `PUBLIC_URL` avec l'URL Render définitive.
+
+> Le plan gratuit Render met le service en veille après ~15 minutes d'inactivité : la première visite
+> peut mettre 30 à 50 secondes à répondre. C'est normal, et thématiquement cohérent avec un service
+> support d'entreprise.
+
+## API
+
+| Méthode | Route             | Description                                              |
+| ------- | ----------------- | -------------------------------------------------------- |
+| `GET`   | `/api/registres`  | Liste des registres + état de l'IA                        |
+| `GET`   | `/api/sante`      | Health check (fournisseur et modèle actifs)               |
+| `POST`  | `/api/convertir`  | `{ texte, registre, intensite }` → `{ resultat, mode }`   |
+
+```bash
+curl -X POST http://localhost:3000/api/convertir \
+  -H 'Content-Type: application/json' \
+  -d '{"texte":"Ton fichier Excel est une catastrophe","registre":"consultant","intensite":3}'
+```
+
+Limites : 600 caractères par message, 40 conversions par heure et par IP (le quota gratuit de Grok
+n'est pas extensible à l'infini).
+
+## Personnaliser
+
+- **Ajouter un registre** : une entrée dans `REGISTERS` (`lib/registers.js`) suffit — le front se met à
+  jour tout seul via `/api/registres`. Pensez à ajouter les gabarits correspondants dans
+  `lib/fallback.js` pour que le mode dégradé suive.
+- **Changer le ton** : tout se joue dans `buildSystemPrompt()`.
+- **Enrichir le jargonomètre** : les listes `JARGON` et `ANGLICISMES` dans `public/app.js`.
+
+## Garde-fous
+
+Le prompt système interdit les insultes en sortie et refuse de reformuler les messages visant une
+personne pour son origine, sa religion, son genre, son orientation ou son handicap : le modèle répond
+alors par un refus poli et absurdement corporate. La blague porte sur la novlangue d'entreprise, pas sur
+les gens.
+
+## Licence
+
+MIT. Inspiré par les innombrables mails qu'on aurait mieux fait de ne pas envoyer.

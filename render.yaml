@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: smoothify
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/sante
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Clé à renseigner dans le dashboard Render (Environment > Add Secret).
+      # Une seule des deux suffit.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: XAI_API_KEY
+        sync: false
+      # Facultatif : forcer un modèle précis (défaut : x-ai/grok-4-fast:free)
+      - key: AI_MODEL
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
