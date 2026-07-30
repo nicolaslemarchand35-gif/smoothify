@@ -53,13 +53,22 @@ Deux options, une seule clé suffit.
 2. Générez une clé dans **Settings → Keys**.
 3. Renseignez `OPENROUTER_API_KEY`.
 
-Aucun modèle n'est codé en dur : au premier appel, le serveur interroge le catalogue OpenRouter,
-retient les modèles à tarif nul et choisit le meilleur — Grok en priorité, sinon le plus grand contexte
-disponible, hors modèles spécialisés. Le choix est mis en cache six heures.
+Aucun modèle n'est codé en dur : au premier appel, le serveur interroge le catalogue OpenRouter et
+sélectionne en trois temps.
 
-Si un modèle est déprécié en cours de route, l'appel échoue une fois, le serveur écarte ce modèle et
-retente immédiatement avec le suivant. Aucune intervention n'est nécessaire. `GET /api/modeles` montre
-le catalogue vu par le serveur, le modèle retenu et ceux qui ont été écartés.
+1. **Tarif nul** sur le prompt et la complétion.
+2. **Modalité `text -> text`** telle que déclarée par le fournisseur. Le catalogue gratuit contient
+   aussi de la génération d'images, de musique et de vidéo : ces modèles acceptent volontiers une
+   requête de chat pour ne jamais y répondre. C'est le filtre qui compte le plus.
+3. **Famille**, dans l'ordre : Grok, puis Gemini/Gemma, Llama, DeepSeek, Mistral, Qwen, GPT, Claude.
+   La taille du contexte ne départage qu'en dernier recours — sur un catalogue gratuit, c'est un
+   mauvais indicateur de qualité conversationnelle.
+
+Le choix est mis en cache six heures. Si le modèle retenu est déprécié ou ne répond pas, l'appel échoue
+une fois, le serveur l'écarte et retente immédiatement avec le suivant : six heures d'écart pour une
+dépréciation, trente minutes pour une absence de réponse, qui peut être passagère. Aucune intervention
+n'est nécessaire. `GET /api/modeles` montre le catalogue vu par le serveur, le modèle retenu et ceux
+qui ont été écartés.
 
 Pour figer un modèle précis, renseignez `AI_MODEL` : la découverte automatique est alors désactivée,
 y compris la bascule en cas de dépréciation.
@@ -144,6 +153,7 @@ fournisseur. Les causes, par fréquence :
 | `401 ... No auth credentials` | Clé fausse, révoquée, ou espace parasite collé avec | Régénérer la clé |
 | `429 ... Rate limit exceeded` | Quota gratuit épuisé | Attendre le lendemain, ou débloquer le palier supérieur |
 | `budget de tokens épuisé avant la réponse` | Modèle à raisonnement qui consomme tout avant d'écrire | Augmenter `max_tokens` dans `lib/ai.js`, ou choisir une variante sans raisonnement |
+| `Le modèle a dépassé son temps de parole` | Modèle gratuit saturé, ou pas fait pour la conversation | Rien à faire : le serveur l'écarte trente minutes et bascule |
 
 Les mêmes messages sont écrits dans les logs Render, préfixés `[smoothify] échec IA:`.
 
