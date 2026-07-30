@@ -67,7 +67,8 @@ y compris la bascule en cas de dépréciation.
 ### Option 2 — API xAI directe
 
 1. Compte sur [console.x.ai](https://console.x.ai), puis une clé API.
-2. Renseignez `XAI_API_KEY` (modèle par défaut : `grok-4-fast`).
+2. Renseignez `XAI_API_KEY`. xAI n'expose pas de catalogue équivalent : le modèle est `grok-4.3` par
+   défaut, ou celui que vous fixez avec `AI_MODEL`.
 
 xAI offre des crédits à l'inscription ; au-delà, c'est facturé. Si les deux clés sont présentes,
 OpenRouter gagne.
