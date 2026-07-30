@@ -66,6 +66,49 @@ app.get('/api/sante', (_req, res) => {
   res.json({ ok: true, ...aiStatus() });
 });
 
+// Diagnostic : fait un vrai appel minimal et remonte la réponse exacte du
+// fournisseur. Ne divulgue jamais la clé, seulement le message d'erreur reçu.
+app.get('/api/diagnostic', rateLimit, async (_req, res) => {
+  const status = aiStatus();
+
+  if (!status.enabled) {
+    return res.json({
+      ok: false,
+      etape: 'configuration',
+      diagnostic:
+        "Aucune variable OPENROUTER_API_KEY ni XAI_API_KEY n'est visible par le processus. " +
+        'Vérifiez le nom exact de la variable, puis redéployez : Render ne recharge pas ' +
+        "l'environnement d'un service déjà démarré.",
+    });
+  }
+
+  const debut = Date.now();
+  try {
+    const { text } = await askModele({
+      system: 'Tu réponds exactement le mot OK, rien d\'autre.',
+      user: 'Test de connectivité.',
+      timeoutMs: 20000,
+    });
+    return res.json({
+      ok: true,
+      fournisseur: status.provider,
+      modele: status.model,
+      duree_ms: Date.now() - debut,
+      reponse: text.slice(0, 200),
+    });
+  } catch (error) {
+    return res.json({
+      ok: false,
+      etape: 'appel',
+      fournisseur: status.provider,
+      modele: status.model,
+      duree_ms: Date.now() - debut,
+      statut: error instanceof AIError ? error.status : 502,
+      diagnostic: String(error.message).slice(0, 600),
+    });
+  }
+});
+
 app.post('/api/convertir', rateLimit, async (req, res) => {
   const texte = typeof req.body?.texte === 'string' ? req.body.texte.trim() : '';
   const registre = REGISTERS[req.body?.registre] ? req.body.registre : DEFAULT_REGISTER;

@@ -109,6 +109,7 @@ Une fois en ligne, renseignez `PUBLIC_URL` avec l'URL Render définitive.
 | ------- | ----------------- | -------------------------------------------------------- |
 | `GET`   | `/api/registres`  | Liste des registres + état de l'IA                        |
 | `GET`   | `/api/sante`      | Health check (fournisseur et modèle actifs)               |
+| `GET`   | `/api/diagnostic` | Appel de test réel : remonte l'erreur exacte du fournisseur |
 | `POST`  | `/api/convertir`  | `{ texte, registre, intensite }` → `{ resultat, mode }`   |
 
 ```bash
@@ -119,6 +120,25 @@ curl -X POST http://localhost:3000/api/convertir \
 
 Limites : 600 caractères par message, 40 conversions par heure et par IP (le quota gratuit du
 fournisseur n'est pas extensible à l'infini).
+
+## Dépannage : le site répond toujours en mode dégradé
+
+Ouvrez `/api/diagnostic` : il déclenche un vrai appel au modèle et renvoie l'erreur exacte du
+fournisseur. Les causes, par fréquence :
+
+| Ce que dit le diagnostic | Cause | Correctif |
+| --- | --- | --- |
+| `"etape":"configuration"` | La clé n'est pas visible par le processus | Nom de variable exact, puis **redéployer** — Render ne recharge pas l'environnement d'un service déjà démarré |
+| `404 ... No endpoints found matching your data policy` | Les modèles `:free` exigent d'autoriser l'entraînement sur vos prompts | Activer l'option sur `openrouter.ai/settings/privacy` |
+| `400 ... is not a valid model ID` | Le modèle `:free` a été retiré du catalogue | Changer `AI_MODEL` pour un modèle encore listé |
+| `401 ... No auth credentials` | Clé fausse, révoquée, ou espace parasite collé avec | Régénérer la clé |
+| `429 ... Rate limit exceeded` | Quota gratuit épuisé | Attendre le lendemain, ou débloquer le palier supérieur |
+| `budget de tokens épuisé avant la réponse` | Modèle à raisonnement qui consomme tout avant d'écrire | Augmenter `max_tokens` dans `lib/ai.js`, ou choisir une variante sans raisonnement |
+
+Les mêmes messages sont écrits dans les logs Render, préfixés `[smoothify] échec IA:`.
+
+`AI_API_URL` permet de pointer vers un serveur compatible OpenAI quelconque — pratique pour tester
+sans clé, comme le fait le faux fournisseur utilisé en développement.
 
 ## Personnaliser
 
