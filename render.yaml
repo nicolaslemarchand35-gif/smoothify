@@ -13,9 +13,14 @@ services:
         value: "20"
       # Clé à renseigner dans le dashboard Render (Environment > Add Secret).
       # Une seule des deux suffit.
+      - key: MISTRAL_API_KEY
+        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: XAI_API_KEY
+        sync: false
+      # Facultatif : force mistral | openrouter | xai
+      - key: AI_PROVIDER
         sync: false
       # Facultatif : fige un modèle et désactive la découverte automatique
       - key: AI_MODEL

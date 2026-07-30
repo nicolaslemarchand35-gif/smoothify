@@ -79,7 +79,19 @@ app.get('/api/modeles', rateLimit, async (_req, res) => {
     return res.json({ ok: false, diagnostic: "Aucune clé IA configurée sur cette instance." });
   }
   try {
-    const modeles = await modelesGratuits({ force: true });
+    const modeles = await modelesGratuits();
+    if (!modeles.length) {
+      const actuel = await choisirModele();
+      return res.json({
+        ok: true,
+        actuel,
+        ecartes: modelesEcartes(),
+        total: 0,
+        diagnostic:
+          "Ce fournisseur n'expose pas de catalogue gratuit : le modèle vient de AI_MODEL ou de la valeur par défaut.",
+        modeles: [],
+      });
+    }
     const actuel = await choisirModele();
     return res.json({
       ok: true,

@@ -21,8 +21,8 @@ des anglicismes de bureau.
 
 ## Stack
 
-Node 20 + Express, front en HTML/CSS/JS sans build ni framework. Le modèle de langage est appelé soit via
-OpenRouter (offre gratuite), soit via l'API xAI directe.
+Node 20 + Express, front en HTML/CSS/JS sans build ni framework. Trois fournisseurs possibles, tous en
+API compatible OpenAI : Mistral, OpenRouter (catalogue gratuit) ou xAI.
 
 ```
 server.js          serveur Express + API
@@ -45,9 +45,23 @@ Node ≥ 20 est requis (le projet utilise `fetch` natif et les modules ES).
 
 ## Brancher l'IA gratuitement
 
-Deux options, une seule clé suffit.
+Trois options, une seule clé suffit. Si plusieurs sont présentes, l'ordre de priorité est
+**Mistral, puis OpenRouter, puis xAI** — `AI_PROVIDER` (`mistral` | `openrouter` | `xai`) force le choix
+sans avoir à supprimer une clé.
 
-### Option 1 — OpenRouter (recommandée, réellement gratuite)
+### Option 1 — Mistral (La Plateforme)
+
+1. Créez une clé sur [console.mistral.ai](https://console.mistral.ai).
+2. Renseignez `MISTRAL_API_KEY`.
+
+Le modèle est `mistral-small-latest`, alias maison de Mistral qui suit toujours la dernière version de
+Small : rien à changer quand la suivante sort. Pour figer une version précise, passez son identifiant
+exact dans `AI_MODEL`.
+
+Mistral propose un palier gratuit sur La Plateforme, soumis à des limites de débit et à une
+vérification du compte — à confirmer sur leur page de tarifs, elle bouge.
+
+### Option 2 — OpenRouter (catalogue entièrement gratuit)
 
 1. Créez un compte sur [openrouter.ai](https://openrouter.ai).
 2. Générez une clé dans **Settings → Keys**.
@@ -73,7 +87,7 @@ qui ont été écartés.
 Pour figer un modèle précis, renseignez `AI_MODEL` : la découverte automatique est alors désactivée,
 y compris la bascule en cas de dépréciation.
 
-### Option 2 — API xAI directe
+### Option 3 — API xAI directe
 
 1. Compte sur [console.x.ai](https://console.x.ai), puis une clé API.
 2. Renseignez `XAI_API_KEY`. xAI n'expose pas de catalogue équivalent : le modèle est `grok-4.3` par
@@ -86,8 +100,10 @@ OpenRouter gagne.
 
 | Variable             | Obligatoire | Rôle                                                        |
 | -------------------- | ----------- | ----------------------------------------------------------- |
-| `OPENROUTER_API_KEY` | non\*       | Clé OpenRouter (chemin gratuit privilégié)                   |
+| `MISTRAL_API_KEY`    | non\*       | Clé Mistral — prioritaire sur les autres                     |
+| `OPENROUTER_API_KEY` | non\*       | Clé OpenRouter (catalogue gratuit et découverte automatique) |
 | `XAI_API_KEY`        | non\*       | Clé xAI, utilisée si OpenRouter est absent                   |
+| `AI_PROVIDER`        | non         | Force `mistral`, `openrouter` ou `xai`                       |
 | `AI_MODEL`           | non         | Fige un modèle et désactive la découverte automatique        |
 | `PUBLIC_URL`         | non         | URL du site, envoyée dans les en-têtes OpenRouter            |
 | `PORT`               | non         | Port d'écoute (fourni par Render)                            |
@@ -129,6 +145,7 @@ Une fois en ligne, renseignez `PUBLIC_URL` avec l'URL Render définitive.
 | `GET`   | `/api/sante`      | Health check (fournisseur et modèle actifs)               |
 | `GET`   | `/api/diagnostic` | Appel de test réel : remonte l'erreur exacte du fournisseur |
 | `GET`   | `/api/modeles`    | Modèles gratuits du catalogue, modèle retenu, modèles écartés |
+|         |                   | (les fournisseurs sans catalogue renvoient simplement le modèle utilisé) |
 | `POST`  | `/api/convertir`  | `{ texte, registre, intensite }` → `{ resultat, mode }`   |
 
 ```bash
