@@ -53,8 +53,16 @@ Deux options, une seule clé suffit.
 2. Générez une clé dans **Settings → Keys**.
 3. Renseignez `OPENROUTER_API_KEY`.
 
-Le modèle par défaut est `x-ai/grok-4-fast:free`. Les modèles suffixés `:free` sont gratuits, avec un
-quota journalier partagé. Si vous voulez en changer, passez `AI_MODEL`.
+Aucun modèle n'est codé en dur : au premier appel, le serveur interroge le catalogue OpenRouter,
+retient les modèles à tarif nul et choisit le meilleur — Grok en priorité, sinon le plus grand contexte
+disponible, hors modèles spécialisés. Le choix est mis en cache six heures.
+
+Si un modèle est déprécié en cours de route, l'appel échoue une fois, le serveur écarte ce modèle et
+retente immédiatement avec le suivant. Aucune intervention n'est nécessaire. `GET /api/modeles` montre
+le catalogue vu par le serveur, le modèle retenu et ceux qui ont été écartés.
+
+Pour figer un modèle précis, renseignez `AI_MODEL` : la découverte automatique est alors désactivée,
+y compris la bascule en cas de dépréciation.
 
 ### Option 2 — API xAI directe
 
@@ -70,7 +78,7 @@ OpenRouter gagne.
 | -------------------- | ----------- | ----------------------------------------------------------- |
 | `OPENROUTER_API_KEY` | non\*       | Clé OpenRouter (chemin gratuit privilégié)                   |
 | `XAI_API_KEY`        | non\*       | Clé xAI, utilisée si OpenRouter est absent                   |
-| `AI_MODEL`           | non         | Force un modèle précis                                       |
+| `AI_MODEL`           | non         | Fige un modèle et désactive la découverte automatique        |
 | `PUBLIC_URL`         | non         | URL du site, envoyée dans les en-têtes OpenRouter            |
 | `PORT`               | non         | Port d'écoute (fourni par Render)                            |
 
@@ -110,6 +118,7 @@ Une fois en ligne, renseignez `PUBLIC_URL` avec l'URL Render définitive.
 | `GET`   | `/api/registres`  | Liste des registres + état de l'IA                        |
 | `GET`   | `/api/sante`      | Health check (fournisseur et modèle actifs)               |
 | `GET`   | `/api/diagnostic` | Appel de test réel : remonte l'erreur exacte du fournisseur |
+| `GET`   | `/api/modeles`    | Modèles gratuits du catalogue, modèle retenu, modèles écartés |
 | `POST`  | `/api/convertir`  | `{ texte, registre, intensite }` → `{ resultat, mode }`   |
 
 ```bash
@@ -130,15 +139,16 @@ fournisseur. Les causes, par fréquence :
 | --- | --- | --- |
 | `"etape":"configuration"` | La clé n'est pas visible par le processus | Nom de variable exact, puis **redéployer** — Render ne recharge pas l'environnement d'un service déjà démarré |
 | `404 ... No endpoints found matching your data policy` | Les modèles `:free` exigent d'autoriser l'entraînement sur vos prompts | Activer l'option sur `openrouter.ai/settings/privacy` |
-| `400 ... is not a valid model ID` | Le modèle `:free` a été retiré du catalogue | Changer `AI_MODEL` pour un modèle encore listé |
+| `400 ... is not a valid model ID` / `deprecated` | Le modèle a été retiré du catalogue | Rien à faire : le serveur bascule seul, sauf si `AI_MODEL` fige le choix |
 | `401 ... No auth credentials` | Clé fausse, révoquée, ou espace parasite collé avec | Régénérer la clé |
 | `429 ... Rate limit exceeded` | Quota gratuit épuisé | Attendre le lendemain, ou débloquer le palier supérieur |
 | `budget de tokens épuisé avant la réponse` | Modèle à raisonnement qui consomme tout avant d'écrire | Augmenter `max_tokens` dans `lib/ai.js`, ou choisir une variante sans raisonnement |
 
 Les mêmes messages sont écrits dans les logs Render, préfixés `[smoothify] échec IA:`.
 
-`AI_API_URL` permet de pointer vers un serveur compatible OpenAI quelconque — pratique pour tester
-sans clé, comme le fait le faux fournisseur utilisé en développement.
+`AI_API_URL` et `AI_CATALOG_URL` permettent de pointer vers un serveur compatible OpenAI quelconque —
+pratique pour rejouer une panne sans clé réelle, comme le fait le faux fournisseur utilisé en
+développement.
 
 ## Personnaliser
 

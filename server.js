@@ -2,7 +2,14 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { askModele, aiStatus, AIError } from './lib/ai.js';
+import {
+  askModele,
+  aiStatus,
+  choisirModele,
+  modelesGratuits,
+  modelesEcartes,
+  AIError,
+} from './lib/ai.js';
 import { fallbackConvert } from './lib/fallback.js';
 import { REGISTERS, DEFAULT_REGISTER, buildSystemPrompt, buildUserPrompt } from './lib/registers.js';
 
@@ -66,6 +73,26 @@ app.get('/api/sante', (_req, res) => {
   res.json({ ok: true, ...aiStatus() });
 });
 
+// Catalogue des modèles gratuits encore disponibles chez le fournisseur.
+app.get('/api/modeles', rateLimit, async (_req, res) => {
+  if (!aiStatus().enabled) {
+    return res.json({ ok: false, diagnostic: "Aucune clé IA configurée sur cette instance." });
+  }
+  try {
+    const modeles = await modelesGratuits({ force: true });
+    const actuel = await choisirModele();
+    return res.json({
+      ok: true,
+      actuel,
+      ecartes: modelesEcartes(),
+      total: modeles.length,
+      modeles: modeles.slice(0, 40),
+    });
+  } catch (error) {
+    return res.json({ ok: false, diagnostic: String(error.message).slice(0, 400) });
+  }
+});
+
 // Diagnostic : fait un vrai appel minimal et remonte la réponse exacte du
 // fournisseur. Ne divulgue jamais la clé, seulement le message d'erreur reçu.
 app.get('/api/diagnostic', rateLimit, async (_req, res) => {
@@ -83,6 +110,7 @@ app.get('/api/diagnostic', rateLimit, async (_req, res) => {
   }
 
   const debut = Date.now();
+  const choix = await choisirModele().catch(() => ({ id: '?', origine: 'indéterminée' }));
   try {
     const { text } = await askModele({
       system: 'Tu réponds exactement le mot OK, rien d\'autre.',
@@ -92,7 +120,8 @@ app.get('/api/diagnostic', rateLimit, async (_req, res) => {
     return res.json({
       ok: true,
       fournisseur: status.provider,
-      modele: status.model,
+      modele: choix.id,
+      origine_modele: choix.origine,
       duree_ms: Date.now() - debut,
       reponse: text.slice(0, 200),
     });
@@ -101,7 +130,8 @@ app.get('/api/diagnostic', rateLimit, async (_req, res) => {
       ok: false,
       etape: 'appel',
       fournisseur: status.provider,
-      modele: status.model,
+      modele: choix.id,
+      origine_modele: choix.origine,
       duree_ms: Date.now() - debut,
       statut: error instanceof AIError ? error.status : 502,
       diagnostic: String(error.message).slice(0, 600),
