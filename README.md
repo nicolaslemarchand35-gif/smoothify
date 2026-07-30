@@ -1,17 +1,18 @@
 # Smoothify 👔
 
-**L'insulte, mais en réunion.**
+**Le feedback à chaud, mais en réunion.**
 
 Vous pensez « quel abruti ». Smoothify écrit « je me permets de revenir vers toi sur un point de
 vigilance ». C'est gratuit, satirique, et ça ne sert absolument à rien.
 
-Un mini-site qui transforme n'importe quelle insulte en message professionnel courtois, en se moquant
-au passage du jargon d'entreprise et des anglicismes de bureau.
+Un mini-site qui transforme n'importe quel feedback à chaud — traduction corporate de ce que vous avez
+réellement tapé — en message professionnel courtois, en se moquant au passage du jargon d'entreprise et
+des anglicismes de bureau.
 
 ## Ce qu'il y a dedans
 
-- **6 registres** : Corporate standard, LinkedIn inspirant, Consultant en transformation,
-  RH bienveillant, Startup nation, Administration française.
+- **7 registres** : Corporate standard, LinkedIn inspirant, Consultant en transformation,
+  RH bienveillant, Startup nation, Jean-Pierre du digital, Administration française.
 - **3 doses de jargon** : de « Sobre » à « Séminaire à La Baule ».
 - **Jargonomètre** : le résultat surligne les termes creux et compte les anglicismes.
 - **Mode dégradé** : sans clé IA (ou si le modèle tombe), un dictionnaire maison reformule quand même.
@@ -20,13 +21,13 @@ au passage du jargon d'entreprise et des anglicismes de bureau.
 
 ## Stack
 
-Node 20 + Express, front en HTML/CSS/JS sans build ni framework. Le modèle est **Grok**, appelé soit via
+Node 20 + Express, front en HTML/CSS/JS sans build ni framework. Le modèle de langage est appelé soit via
 OpenRouter (offre gratuite), soit via l'API xAI directe.
 
 ```
 server.js          serveur Express + API
-lib/ai.js          appel Grok (OpenRouter ou xAI) + repli
-lib/registers.js   les 6 registres et les prompts système
+lib/ai.js          appel du modèle (OpenRouter ou xAI) + repli
+lib/registers.js   les 7 registres et les prompts système
 lib/fallback.js    reformulation hors-ligne (dictionnaire + gabarits)
 public/            le site
 render.yaml        déploiement Render
@@ -42,7 +43,7 @@ npm start                 # http://localhost:3000
 
 Node ≥ 20 est requis (le projet utilise `fetch` natif et les modules ES).
 
-## Brancher Grok gratuitement
+## Brancher l'IA gratuitement
 
 Deux options, une seule clé suffit.
 
@@ -116,8 +117,8 @@ curl -X POST http://localhost:3000/api/convertir \
   -d '{"texte":"Ton fichier Excel est une catastrophe","registre":"consultant","intensite":3}'
 ```
 
-Limites : 600 caractères par message, 40 conversions par heure et par IP (le quota gratuit de Grok
-n'est pas extensible à l'infini).
+Limites : 600 caractères par message, 40 conversions par heure et par IP (le quota gratuit du
+fournisseur n'est pas extensible à l'infini).
 
 ## Personnaliser
 
@@ -129,7 +130,7 @@ n'est pas extensible à l'infini).
 
 ## Garde-fous
 
-Le prompt système interdit les insultes en sortie et refuse de reformuler les messages visant une
+Le prompt système interdit tout gros mot en sortie et refuse de reformuler les messages visant une
 personne pour son origine, sa religion, son genre, son orientation ou son handicap : le modèle répond
 alors par un refus poli et absurdement corporate. La blague porte sur la novlangue d'entreprise, pas sur
 les gens.

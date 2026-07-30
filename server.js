@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { askGrok, aiStatus, AIError } from './lib/ai.js';
+import { askModele, aiStatus, AIError } from './lib/ai.js';
 import { fallbackConvert } from './lib/fallback.js';
 import { REGISTERS, DEFAULT_REGISTER, buildSystemPrompt, buildUserPrompt } from './lib/registers.js';
 
@@ -18,7 +18,7 @@ const MAX_INPUT = 600;
 // Décale la graine du mode dégradé pour que « Une autre version » change vraiment de version.
 const variante = () => Math.floor(Math.random() * 11);
 
-// Garde-fou minimaliste : le quota gratuit de Grok n'est pas extensible à l'infini.
+// Garde-fou minimaliste : le quota gratuit du service IA n'est pas extensible à l'infini.
 const RATE_LIMIT = { windowMs: 60 * 60 * 1000, max: 40 };
 const hits = new Map();
 
@@ -77,7 +77,7 @@ app.post('/api/convertir', rateLimit, async (req, res) => {
   }
   if (texte.length > MAX_INPUT) {
     return res.status(400).json({
-      error: `${MAX_INPUT} caractères maximum. Au-delà, ce n'est plus une insulte, c'est un mémoire.`,
+      error: `${MAX_INPUT} caractères maximum. Au-delà, ce n'est plus un feedback à chaud, c'est un mémoire.`,
     });
   }
 
@@ -85,12 +85,12 @@ app.post('/api/convertir', rateLimit, async (req, res) => {
     return res.json({
       resultat: fallbackConvert(texte, registre, variante()),
       mode: 'degrade',
-      note: "Mode dégradé : aucune clé Grok configurée, la reformulation est faite à la main par un dictionnaire un peu bête.",
+      note: "Aucune clé IA n'est configurée sur cette instance. Votre message a donc été reformulé par le dictionnaire interne : moins inspiré, mais tout aussi poli.",
     });
   }
 
   try {
-    const { text, model, provider } = await askGrok({
+    const { text, model, provider } = await askModele({
       system: buildSystemPrompt(registre, intensite),
       user: buildUserPrompt(texte),
     });
@@ -105,8 +105,8 @@ app.post('/api/convertir', rateLimit, async (req, res) => {
       mode: 'degrade',
       note:
         status === 429
-          ? "Grok a atteint son quota gratuit. Repli sur le dictionnaire maison, veuillez excuser ce désagrément."
-          : "Grok est momentanément indisponible. Repli sur le dictionnaire maison, veuillez excuser ce désagrément.",
+          ? "Le quota gratuit du service IA est épuisé pour aujourd'hui. Votre message a été reformulé par le dictionnaire interne, en attendant la reconduction du budget."
+          : "Le service IA n'a pas répondu à temps. Votre message a été reformulé par le dictionnaire interne, dans l'attente de son retour parmi nous.",
     });
   }
 });

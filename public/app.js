@@ -56,6 +56,11 @@ const JARGON = [
   'bienveillant', 'bienveillante', 'constructif', 'posture', 'ressenti', 'safe', 'no worries',
   'slot', 'team', 'follow-up', 'stand-up', 'daily', 'backlog', 'itération', 'delta', 'irritant',
   'transverse', 'capitaliser', 'adresser le sujet', 'en tout état de cause', 'nonobstant',
+  // Le vocabulaire de Jean-Pierre.
+  'deep dive', 'deep divé', 'topic', 'bottleneck', 'delivery', 'heads-up', 'touch base', 'EOD',
+  'forward', 'deck', 'next steps', 'key learnings', 'assessment', 'framing', 'game changer',
+  'basically', 'honestly', 'per se', 'scope', 'available', 'spotté', 'schedulé', 'shippé',
+  'keep me posted', 'best', 'cheers',
 ];
 
 const ANGLICISMES = new Set(
@@ -65,6 +70,10 @@ const ANGLICISMES = new Set(
     'challenge', 'challenger', 'steerco', 'call', 'meeting', 'deadline', 'workshop', 'brainstorm',
     'onboarding', 'reporting', 'debrief', 'template', 'best practice', 'KPI', 'ROI', 'MVP', 'safe',
     'no worries', 'slot', 'team', 'follow-up', 'stand-up', 'daily', 'backlog',
+    'deep dive', 'deep divé', 'topic', 'bottleneck', 'delivery', 'heads-up', 'touch base', 'EOD',
+    'forward', 'deck', 'next steps', 'key learnings', 'assessment', 'framing', 'game changer',
+    'basically', 'honestly', 'per se', 'scope', 'available', 'spotté', 'schedulé', 'shippé',
+    'keep me posted', 'best', 'cheers',
   ].map((t) => t.toLowerCase()),
 );
 
@@ -118,7 +127,7 @@ async function chargerRegistres() {
     if (!data.ia) {
       els.statutIa.hidden = false;
       els.statutIa.textContent =
-        "Grok n'est pas branché sur cette instance : la reformulation sera faite par un dictionnaire maison, un peu bête mais très poli.";
+        "Aucun prestataire IA n'est référencé sur cette instance : la reformulation sera faite par le dictionnaire interne, un peu bête mais très poli.";
     }
   } catch {
     rendreRegistres([{ id: 'corporate', label: 'Corporate standard', emoji: '👔', hint: '' }]);
@@ -226,7 +235,7 @@ function afficherResultat(data) {
   const badges = [
     `Jargonomètre : ${jargonTrouve}`,
     `Anglicismes : ${anglicismes}`,
-    data.mode === 'ia' ? 'Grok' : 'Dictionnaire maison',
+    data.mode === 'ia' ? 'Rédigé par IA' : 'Dictionnaire interne',
   ];
   badges.forEach((texte, i) => {
     const span = document.createElement('span');
